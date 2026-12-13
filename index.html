@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Troufa &amp; the Hood — Blue Cup</title>
 <meta name="claude:search" content="A scroll-driven website concept for an Athens coffee brand, built around a realistic 3D blue paper coffee cup. As you scroll it turns, its lid flips open and each drink is poured in with ice and foam, it lands as a pin on a drawn map of Athens, and ten named cups appear as the page turns blue. Tap the cup to pop the lid, with optional sound. Cream and cobalt, serif headlines, the brand's own photos.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.29/dist/lenis.css"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--blue:#1B2A78;--deep:#111A4F;--cream:#F4EEE2;--paper:#FBF8F2;--ink:#141633;--orange:#C8642A}
@@ -134,6 +134,7 @@ header .btn{min-height:40px;padding:0 14px;font-size:14px}header nav{gap:8px;fle
 .mapcard{background:var(--paper);border-radius:28px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(17,26,79,.45)}
 .mapcard svg{display:block;width:100%;height:min(72vh,640px);background:#EDE5D4}
 .mapcard svg [data-i]{cursor:pointer}
+.nogl #cpg{opacity:1!important}
 </style>
 <section id="stores"><div class="wrap grid">
 <div class="shead">
@@ -224,9 +225,12 @@ const BASE=`<path d="M0 588 C30 596 60 612 92 640 L0 640Z" fill="#CBD9E6"/><text
 <circle cx="178" cy="432" r="9" fill="#CFC3A6"/><text x="186" y="428" font-size="12" fill="#7A6F5C">Lycabettus</text>`;
 let tab='open',sel=0;
 const map=$('map'),list=$('list'),info=$('info');
+map.innerHTML='<g id="ml"></g><g id="cpg" style="transition:transform .55s cubic-bezier(.3,1.5,.5,1);opacity:0;pointer-events:none"><image href="img/cup-pin.png" x="-20" y="-50" width="40" height="56"/></g>';
+const ml=$('ml'),cpg=$('cpg');
 function draw(){const L=ST[tab],s=L[sel];
- map.innerHTML=BASE+L.map((p,i)=>i===sel?'':`<circle data-i="${i}" cx="${p[2]}" cy="${p[3]}" r="7" fill="${tab==='open'?'#1B2A78':'#6F7BC0'}" stroke="#fff" stroke-width="2"/>`).join('')+
+ ml.innerHTML=BASE+L.map((p,i)=>i===sel?'':`<circle data-i="${i}" cx="${p[2]}" cy="${p[3]}" r="7" fill="${tab==='open'?'#1B2A78':'#6F7BC0'}" stroke="#fff" stroke-width="2"/>`).join('')+
   `<circle cx="${s[2]}" cy="${s[3]}" r="22" fill="#1B2A78" opacity=".15"/><circle id="pinSel" cx="${s[2]}" cy="${s[3]}" r="9" fill="#1B2A78" stroke="#fff" stroke-width="2.5"/>`;
+ cpg.style.transform=`translate(${s[2]}px,${s[3]}px)`;
  list.innerHTML=L.map((p,i)=>`<button data-i="${i}" aria-current="${i===sel}"><b>${p[0]}</b><span>${tab==='open'?'Open now':'Coming soon'}</span></button>`).join('');
  info.innerHTML=`<b>${s[0]}</b> · ${s[1]}${tab==='open'?` · <a href="https://www.google.com/maps/search/${encodeURIComponent('In The Hood '+s[0]+' Athens')}">Directions</a>`:''}`;
  $('tOpen').setAttribute('aria-selected',tab==='open');$('tSoon').setAttribute('aria-selected',tab==='soon');
@@ -236,13 +240,14 @@ list.onclick=pick;map.onclick=pick;
 $('tOpen').onclick=()=>{tab='open';sel=0;draw()};$('tSoon').onclick=()=>{tab='soon';sel=0;draw()};
 draw();
 $('jf').onsubmit=e=>{e.preventDefault();$('jmsg').textContent='Welcome to the Hood. (Demo: nothing was sent.)'};
-$('totop').onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+$('totop').onclick=()=>window.__lenis?window.__lenis.scrollTo(0):scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 window.__bar=p=>{$('bar').style.width=p+'%'};
 window.__done=()=>{const l=$('load');if(!l)return;l.style.opacity=0;setTimeout(()=>l.remove(),650)};
 setTimeout(()=>{if(!window.__glok){document.body.classList.add('nogl');window.__done()}},12000);
 }
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.29/dist/lenis.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -255,7 +260,8 @@ const lowPower=innerWidth<760||(navigator.hardwareConcurrency||8)<=4||(navigator
 let R;
 try{R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){document.body.classList.add('nogl');window.__glok=true;window.__done();throw e}
 window.__glok=true;window.__bar(25);
-R.setPixelRatio(Math.min(devicePixelRatio,lowPower?1.3:2));R.outputColorSpace=THREE.SRGBColorSpace;
+const baseDPR=Math.min(devicePixelRatio,lowPower?1.3:2);let fast=false,fastT=0;R.setPixelRatio(baseDPR);
+let lenis=null;if(innerWidth>=760&&!reduce&&window.Lenis){lenis=new Lenis({autoRaf:false,lerp:.12,anchors:true,prevent:n=>!!(n.closest&&n.closest('.rail,.mdr'))});window.__lenis=lenis}R.outputColorSpace=THREE.SRGBColorSpace;
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
 const scene=new THREE.Scene();
 const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
@@ -368,7 +374,7 @@ $('snd').onclick=()=>{const on=sound.toggle();const b=$('snd');b.setAttribute('a
 // ---------- choreography ----------
 const ids=['hero','menu','food','stores','blue','join','partners'];
 const P={hero:{x:1.9,y:-.1,s:1,rx:.12,lid:0},menu:{x:-2.2,y:-.55,s:.88,rx:.5,lid:1},food:{x:0,y:3.9,s:.8,rx:.2,lid:0},stores:{x:0,y:0,s:.17,rx:.12,lid:0},blue:{x:0,y:-2.7,s:.7,rx:.25,lid:0},join:{x:2.4,y:-.2,s:.85,rx:.5,lid:0},partners:{x:2.4,y:-.2,s:.85,rx:.5,lid:0}};
-const PM={hero:{x:0,y:1.8,s:.62,rx:.12,lid:0},menu:{x:0,y:1.7,s:.5,rx:.55,lid:1},food:{x:0,y:5.2,s:.5,rx:.2,lid:0},stores:{x:0,y:0,s:.12,rx:.12,lid:0},blue:{x:0,y:-2.2,s:.42,rx:.2,lid:0},join:{x:0,y:1.8,s:.6,rx:.5,lid:0},partners:{x:0,y:1.8,s:.6,rx:.5,lid:0}};
+const PM={hero:{x:0,y:1.8,s:.62,rx:.12,lid:0},menu:{x:0,y:1.7,s:.5,rx:.55,lid:1},food:{x:0,y:4.2,s:.5,rx:.2,lid:0},stores:{x:0,y:0,s:.12,rx:.12,lid:0},blue:{x:0,y:-2.2,s:.42,rx:.2,lid:0},join:{x:0,y:1.8,s:.6,rx:.5,lid:0},partners:{x:0,y:1.8,s:.6,rx:.5,lid:0}};
 const els=ids.map($);let mobile=false;
 const sm=t=>t*t*(3-2*t);
 const v3=new THREE.Vector3();
@@ -392,9 +398,11 @@ let di=0;const drinkEls=[...document.querySelectorAll('.drink')];
 const mdr=$('mdr'),dots=[...$('mdots').children];let lastDot=-1;
 function pickDrink(){if(mobile){const w=mdr.firstElementChild.offsetWidth+12;di=Math.max(0,Math.min(DR.length-1,Math.round(mdr.scrollLeft/w)));if(di!==lastDot){dots.forEach((d,i)=>d.classList.toggle('on',i===di));lastDot=di}return}let best=1e9;drinkEls.forEach((e,i)=>{const r=e.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-innerHeight/2);if(d<best){best=d;di=i}})}
 const cur={x:1.9,y:3,s:1,rx:.12,lid:0,blue:0},vel={x:0,y:0,s:0};
-const spring=(k,tg,dt)=>{const f=(tg-cur[k])*120-vel[k]*18;vel[k]+=f*dt;cur[k]+=vel[k]*dt};
+const spring=(k,tg,dt)=>{const f=(tg-cur[k])*(mobile?160:120)-vel[k]*(mobile?28:18);vel[k]+=f*dt;cur[k]+=vel[k]*dt};
 let hop=0,hopV=0,flyUntil=0,lastScrollT=0;addEventListener('scroll',()=>{lastScrollT=performance.now()},{passive:true});
-addEventListener('storechange',()=>{if(storesW>.5&&!reduce){flyUntil=performance.now()+900;hopV+=6;sound.pop()}});
+let handed=false;const cpg=$('cpg'),cimg=cpg.querySelector('image'),mapEl=$('map');
+function sizePin(){const r=mapEl.getBoundingClientRect(),sc=Math.min(r.width/500,r.height/640),ppw=innerHeight/(2*Math.tan(cam.fov*Math.PI/360)*cam.position.z),hU=H*cur.s*ppw*1.18/sc,wU=hU*120/167;cimg.setAttribute('width',wU);cimg.setAttribute('height',hU);cimg.setAttribute('x',-wU/2);cimg.setAttribute('y',-hU*.9)}
+addEventListener('storechange',()=>{if(storesW>.5&&!reduce){if(!handed){flyUntil=performance.now()+900;hopV+=6}sound.pop()}});
 
 // ---------- input: drag, lean, hover, tap ----------
 let spin=0,spinV=0,drag=null,mx=0,my=0,lidPop=0,lidPopV=0,lastHop=0;
@@ -410,7 +418,7 @@ addEventListener('pointercancel',()=>drag=null);
 totop.addEventListener('click',()=>{lidPopV+=11;sound.pop()});
 document.addEventListener('pointerover',e=>{if(reduce||!e.target.closest('.btn,nav a,.tabs button,#list button,.again,#totop'))return;const n=performance.now();if(n-lastHop>450){lastHop=n;hopV+=2.2;spinV+=.05}});
 
-function size(){const w=innerWidth,h=innerHeight;mobile=w<760;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=mobile?34:28;cam.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight;mobile=w<760;R.setPixelRatio(fast?baseDPR*.6:baseDPR);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=mobile?34:28;cam.updateProjectionMatrix()}
 addEventListener('resize',()=>{size();measure()});size();addEventListener('load',measure);setInterval(measure,800);
 
 const hdr=$('hdr'),clock=new THREE.Clock();
@@ -420,23 +428,27 @@ let last=scrollY,acc=0,first=true,lastBg='';
 Object.assign(cur,target());
 
 function loop(){requestAnimationFrame(loop);
+ if(lenis)lenis.raf(performance.now());
  const now=performance.now(),idle=lowPower&&now-lastScrollT>400&&!drag&&!(pour&&pour.t<1)&&Math.abs(vel.x)+Math.abs(vel.y)+Math.abs(hopV)<.05;
  const dtr=Math.min(clock.getDelta(),.05);acc+=dtr;if(idle&&acc<1/30)return;const dt=Math.min(acc,.05);acc=0;
  const T=clock.elapsedTime,o=target(),k=1-Math.pow(.0015,dt);
  if(endOn&&!wasEnd){const b=toWorld(innerWidth-64,innerHeight+80);cur.x=o.x;cur.s=o.s;cur.y=b[1];vel.x=vel.y=vel.s=0;if(!reduce)vel.y=3}
  wasEnd=endOn;totop.classList.toggle('show',endOn);
- if(storesW>.95&&!endOn&&now>flyUntil&&Math.hypot(o.x-cur.x,o.y-cur.y)<.5){cur.x=o.x;cur.y=o.y;cur.s=o.s;vel.x=vel.y=vel.s=0}
+ const near=Math.hypot(o.x-cur.x,o.y-cur.y);
+ if(storesW>.95&&!endOn&&now>flyUntil&&(near<.5||handed)){cur.x=o.x;cur.y=o.y;cur.s=o.s;vel.x=vel.y=vel.s=0}
  else{spring('x',o.x,dt);spring('y',o.y,dt);spring('s',o.s,dt)}
  hopV+=(-hop*120-hopV*14)*dt;hop+=hopV*dt;
  for(const q of ['rx','lid','blue'])cur[q]+=(o[q]-cur[q])*k;
- const ds=scrollY-last;last=scrollY;if(!drag)spinV*=.94;
- spin+=(reduce?0:ds*.0045)+(drag?0:spinV)+(reduce?0:dt*.18);
+ const ds=scrollY-last;last=scrollY;const sv=Math.abs(ds)/Math.max(dt,.001);
+ if(sv>2200){fastT=now;if(!fast){fast=true;size()}}else if(fast&&now-fastT>260){fast=false;size()}if(!drag)spinV*=.94;
+ spin+=(reduce?0:ds*(mobile?.0025:.0045))+(drag?0:spinV)+(reduce?0:dt*.18);
  const lean=(mobile||storesW>.5||endOn||reduce)?0:1;
  hero.position.set(cur.x,cur.y+hop*Math.max(cur.s,.35)+(reduce?0:Math.sin(T*1.3)*.05*(1-storesW)),0);hero.scale.setScalar(Math.max(.01,cur.s));
  hero.rotation.set(cur.rx+my*.12*lean,spin+mx*.3*lean,Math.sin(T*.9)*.03);
  lidPopV+=(-lidPop*90-lidPopV*7)*dt;lidPop+=lidPopV*dt;
  cup.userData.pivot.rotation.x=-(cur.lid*1.7+Math.max(0,lidPop)*.9);cup.userData.turn.rotation.y=(-spin+2.3)*cur.lid;
- canvas.style.zIndex=(storesW>.5&&cur.blue<.05)||endOn?3:1;
+ const hand=handed?(storesW>.9&&!endOn):(storesW>.95&&!endOn&&now>flyUntil&&near<.25&&Math.abs(hop)<.02);if(hand!==handed){handed=hand;if(handed)sizePin();cpg.style.opacity=handed?1:0;hero.visible=!handed}
+ canvas.style.zIndex=(storesW>.5&&cur.blue<.05&&!handed)||endOn?3:1;
  // pour
  if(cur.lid>.05||mobile)pickDrink();
  if(cur.lid>.6&&shown!==di){shown=di;startPour(di)}
@@ -457,7 +469,7 @@ function loop(){requestAnimationFrame(loop);
   m.position.set(u.x,u.y,u.z);m.visible=u.y<H+2;m.rotation.y+=dt*.2});
  rings.forEach(r=>{const u=r.userData;if(u.t<1){u.t=Math.min(1,u.t+dt*2);r.scale.setScalar(1+u.t*5);r.material.opacity=(1-u.t)*.7;r.position.y=level+.01}else r.material.opacity=0});
  const hot=!!(d.hot&&pour&&pour.t>.85&&cur.lid>.5);
- steam.forEach(s=>{const u=s.userData;u.t+=dt*.25;if(u.t>1)u.t=0;s.position.set(u.x+Math.sin(T+u.t*6)*.15,LY+.2+u.t*2.2,u.z);s.scale.setScalar(.5+u.t*1.2);s.material.opacity=hot&&!reduce?Math.sin(u.t*Math.PI)*.5:0});
+ steam.forEach(s=>{const u=s.userData;u.t+=dt*.25;if(u.t>1)u.t=0;s.position.set(u.x+Math.sin(T+u.t*6)*.15,LY+.2+u.t*2.2,u.z);s.scale.setScalar(.5+u.t*1.2);s.material.opacity=hot&&!reduce&&!fast?Math.sin(u.t*Math.PI)*.5:0});
  shadow.material.opacity=1-storesW*.4;
  // crowd + background
  crowd.forEach((w,i)=>{const a=Math.max(0,Math.min(1,cur.blue*1.7-i*(MOB?.11:.07))),s=sm(a)*(MOB?.34:.5);w.visible=s>.002;w.scale.setScalar(Math.max(.001,s));w.rotation.set(.12,(reduce?0:T*.3)+i,0);if(!MOB)w.position.x=w.userData.base[0]*Math.min(1,cam.aspect/1.6);w.position.y=w.userData.base[1]+(reduce?0:Math.sin(T+i)*.08)});
